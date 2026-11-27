@@ -37,6 +37,7 @@ version = {attr = "toolslm.__version__"}
 include = ["toolslm"]
 
 [tool.nbdev]
+to_meta = ["export"]
 jupyter_hooks = true
 custom_sidebar = false
 allowed_metadata_keys = ['solveit']
