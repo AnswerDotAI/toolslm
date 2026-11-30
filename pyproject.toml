@@ -22,7 +22,7 @@ Documentation = "https://AnswerDotAI.github.io/toolslm"
 toolslm = "toolslm._modidx:d"
 
 [project.optional-dependencies]
-dev = ['ipython']
+dev = []
 download = ['html2text', 'beautifulsoup4', 'lxml', 'cloudscraper']
 
 
