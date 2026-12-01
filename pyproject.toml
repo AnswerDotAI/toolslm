@@ -18,9 +18,9 @@ dependencies = ['fastcore>=2.3.3', 'httpx', 'ghapi>=2.0.0', 'codesigs']
 Repository = "https://github.com/AnswerDotAI/toolslm"
 Documentation = "https://AnswerDotAI.github.io/toolslm"
 
-[project.entry-points.nbdev]
-toolslm = "toolslm._modidx:d"
 
+[project.entry-points.fastship]
+toolslm = "toolslm._modidx:d"
 [project.optional-dependencies]
 dev = []
 download = ['html2text', 'beautifulsoup4', 'lxml', 'cloudscraper']
@@ -36,12 +36,19 @@ version = {attr = "toolslm.__version__"}
 [tool.setuptools.packages.find]
 include = ["toolslm"]
 
-[tool.nbdev]
-to_meta = ["export"]
-jupyter_hooks = true
-custom_sidebar = false
-allowed_metadata_keys = ['solveit']
-allowed_cell_metadata_keys = ['solveit_ai']
-
 [tool.chkstyle]
 skip_paths = ["_modidx.py"]
+
+[tool.fastship]
+to-meta = ["export"]
+jupyter-hooks = true
+allowed-metadata-keys = ['solveit']
+allowed-cell-metadata-keys = ['solveit_ai']
+math = "dollars"
+title = "toolslm"
+site-url = "https://AnswerDotAI.github.io/toolslm"
+description = "Tools to make language models a bit easier to use"
+open-graph = true
+twitter-card = true
+toc = true
+exclude = ["samples"]
