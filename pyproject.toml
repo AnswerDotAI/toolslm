@@ -4,7 +4,6 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "toolslm"
-dynamic = ["version"]
 description = "Tools to make language models a bit easier to use"
 readme = "README.md"
 requires-python = ">=3.11"
@@ -13,6 +12,7 @@ authors = [{name = "Jeremy Howard", email = "j@fast.ai"}]
 keywords = ['nbdev', 'jupyter', 'notebook', 'python']
 classifiers = ["Natural Language :: English", "Intended Audience :: Developers", "Development Status :: 3 - Alpha", "Programming Language :: Python :: 3", "Programming Language :: Python :: 3 :: Only"]
 dependencies = ['fastcore>=2.3.3', 'httpx', 'ghapi>=2.0.0', 'codesigs']
+version = "0.3.50"
 
 [project.urls]
 Repository = "https://github.com/AnswerDotAI/toolslm"
@@ -29,9 +29,6 @@ download = ['html2text', 'beautifulsoup4', 'lxml', 'cloudscraper']
 [project.scripts]
 folder2ctx = "toolslm.xml:folder2ctx"
 repo2ctx = "toolslm.xml:repo2ctx"
-
-[tool.setuptools.dynamic]
-version = {attr = "toolslm.__version__"}
 
 [tool.setuptools.packages.find]
 include = ["toolslm"]
