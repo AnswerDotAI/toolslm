@@ -11,7 +11,7 @@ license = "Apache-2.0"
 authors = [{name = "Jeremy Howard", email = "j@fast.ai"}]
 keywords = ['nbdev', 'jupyter', 'notebook', 'python']
 classifiers = ["Natural Language :: English", "Intended Audience :: Developers", "Development Status :: 3 - Alpha", "Programming Language :: Python :: 3", "Programming Language :: Python :: 3 :: Only"]
-dependencies = ['fastcore>=2.3.3', 'httpx', 'ghapi>=2.0.0', 'codesigs']
+dependencies = ['fastcore>=2.3.3', 'ghapi>=2.1.9', 'codesigs', 'html2text', 'beautifulsoup4', 'lxml', 'cloudscraper']
 version = "0.3.50"
 
 [project.urls]
@@ -21,9 +21,12 @@ Documentation = "https://AnswerDotAI.github.io/toolslm"
 
 [project.entry-points.fastship]
 toolslm = "toolslm._modidx:d"
+
+[project.entry-points.pyskills]
+toolslm = "toolslm.skill"
+
 [project.optional-dependencies]
 dev = []
-download = ['html2text', 'beautifulsoup4', 'lxml', 'cloudscraper']
 
 
 [project.scripts]

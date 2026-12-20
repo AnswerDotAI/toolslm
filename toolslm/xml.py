@@ -5,7 +5,7 @@
 # %% auto #0
 __all__ = ['doctype', 'json_to_xml', 'cell2xml', 'cells2xml', 'nb2xml', 'mk_doctype', 'mk_doc', 'docs_xml', 'read_file',
            'files2ctx', 'folder2ctx', 'sym2file', 'sym2folderctx', 'sym2pkgpath', 'sym2pkgctx', 'parse_gh_url',
-           'repo2ctx']
+           'fetch_repo', 'repo2ctx']
 
 # %% #033c76fd
 import hashlib, inspect
@@ -19,6 +19,7 @@ from fastcore.xtras import hl_md
 from fastcore.nbio import read_nb, cell2xml as _fc_cell2xml
 from fastcore.xml import ft, to_xml, Document, Documents, Document_content, Src, Notebook
 from fastcore.script import call_parse, is_cli
+from fastcore.xdg import xdg_cache_home
 
 from codesigs import file_sigs
 
@@ -212,6 +213,53 @@ def parse_gh_url(url):
     return dict(owner=owner, repo=repo, typ=parts[2] if len(parts)>2 else None,
         ref=parts[3] if len(parts)>3 else None, path='/'.join(parts[4:]) if len(parts)>4 else None)
 
+# %% #74eabee7
+def _parse_repo_args(owner, repo=None, ref=None, folder=None):
+    "Resolve `(owner, repo, ref, folder)` from a GitHub URL, `'owner/repo'`, or separate args"
+    if owner.startswith('http'):
+        parsed = parse_gh_url(owner)
+        if not parsed: raise ValueError(f"Invalid GitHub URL: {owner}")
+        owner,repo = parsed['owner'],parsed['repo']
+        ref = ref or parsed.get('ref')
+        folder = folder or parsed.get('path')
+    if repo is None: owner,repo = owner.split('/')
+    return owner,repo,ref,folder
+
+async def fetch_repo(
+    owner:str, # GitHub repo owner, "owner/repo", or full GitHub URL
+    repo:str=None, # GitHub repo name (leave empty if using "owner/repo" or URL for `owner`)
+    ref:str=None, # Git ref (branch, tag, or SHA); defaults to repo's default branch
+    folder:str=None, # Optional subpath within the repo (or parsed from GitHub URL)
+    token:str=None, # GitHub token (uses GITHUB_TOKEN env var if None)
+    cache_dir:str|Path=None, # Cache root (defaults to `xdg_cache_home()/'toolslm'/'repos'`)
+)->Path: # Local path to the cached extracted repo (or `folder` within it)
+    "Download and cache a GitHub repository tarball by commit SHA, returning its extracted `Path`"
+    owner,repo,ref,folder = _parse_repo_args(owner, repo, ref, folder)
+    api = None
+    if ref and re.fullmatch(r'[0-9a-fA-F]{40}', ref): sha = ref.lower()
+    else:
+        api = GhApi(token=token)
+        if ref is None: ref = await api.default_branch(owner=owner, repo=repo)
+        sha = (await api.repos.get_commit(owner, repo, ref)).sha
+    root = Path(cache_dir).expanduser() if cache_dir else xdg_cache_home()/'toolslm'/'repos'
+    dest = root/owner/f'{repo}@{sha[:12]}'
+    if not dest.exists():
+        import io, shutil, tarfile, tempfile
+        if api is None: api = GhApi(token=token)
+        data = await api.repos.download_tarball_archive(owner, repo, sha)
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        tmp = Path(tempfile.mkdtemp(dir=dest.parent, prefix='.tmp-'))
+        try:
+            with tarfile.open(fileobj=io.BytesIO(data)) as tf: tf.extractall(tmp, filter='data')
+            top = next(p for p in tmp.iterdir() if p.is_dir())
+            try: os.replace(top, dest)
+            except OSError:
+                if not dest.exists(): raise
+        finally: shutil.rmtree(tmp, ignore_errors=True)
+    res = dest/folder.strip('/') if folder else dest
+    if not res.exists(): raise FileNotFoundError(res)
+    return res
+
 # %% #d91934db
 @call_parse
 @delegates(folder2ctx, but=['path','include_base','title','readme_first'])
@@ -225,27 +273,14 @@ async def repo2ctx(
     **kwargs  # Passed to `folder2ctx`
 )->Union[str,dict]: # XML for LM context, or dict of file sizes
     "Convert GitHub repo to XML context without cloning; prints instead of returning when run as a CLI"
-    import tempfile, tarfile, io
-    if owner.startswith('http'):
-        parsed = parse_gh_url(owner)
-        if not parsed: raise ValueError(f"Invalid GitHub URL: {owner}")
-        owner,repo = parsed['owner'], parsed['repo']
-        ref = ref or parsed.get('ref')
-        folder = folder or parsed.get('path')
-    if repo is None: owner, repo = owner.split('/')
-    api = GhApi(token=token)
-    if ref is None: ref = (await api.repos.get(owner, repo)).default_branch
-    data = await api.repos.download_tarball_archive(owner, repo, ref)
+    owner,repo,ref,folder = _parse_repo_args(owner, repo, ref, folder)
+    if ref is None: ref = await GhApi(owner, repo, token=token).default_branch()
+    subdir = await fetch_repo(owner, repo, ref=ref, folder=folder, token=token)
     title = f"GitHub repository contents from {owner}/{repo}/{ref}"
     if folder: title += f'/{folder}'
     if show_filters:
         parts = [f"{k}: {', '.join(v) if isinstance(v, (list,tuple)) else v}" for k,v in kwargs.items() if v]
         if parts: title += f" (filters applied -- {' | '.join(parts)})"
-    tf = tarfile.open(fileobj=io.BytesIO(data))
-    with tempfile.TemporaryDirectory() as tmp:
-        tf.extractall(tmp, filter='data')
-        subdir = Path(tmp) / tf.getmembers()[0].name.split('/')[0]
-        if folder: subdir = subdir/folder
-        res = folder2ctx(subdir, include_base=False, title=title, readme_first=True, **kwargs)
+    res = folder2ctx(subdir, include_base=False, title=title, readme_first=True, **kwargs)
     if is_cli(repo2ctx): print(res)
     else: return res
