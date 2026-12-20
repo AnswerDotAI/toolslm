@@ -2,6 +2,17 @@
 
 <!-- do not remove -->
 
+## 0.3.50
+
+### Breaking Changes
+
+- Remove deprecated minipy, shell, inspecttools, and `get_llmstxt`; delegate XML and fences to fastcore ([#104](https://github.com/AnswerDotAI/toolslm/pull/104)), thanks to [@jph00](https://github.com/jph00)
+
+### New Features
+
+- Add `fetch_repo` and pyskills entry point, switch download helpers to cloudscraper, and drop httpx and legacy `read_md`/`read_html` ([#105](https://github.com/AnswerDotAI/toolslm/issues/105))
+
+
 ## 0.3.49
 
 ### New Features
