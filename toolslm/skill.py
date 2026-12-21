@@ -12,7 +12,7 @@ r'''Read web pages as Markdown past Cloudflare (`read_url`), find site `llms.txt
 ### Remote repos and XML context (`toolslm.xml`)
 
 - `fetch_repo(owner, ...)` (`await`): caches a GitHub repo by commit SHA and returns its local `Path`; explore with `open_doc(r)` (`exhash.skill`: directory index, `links()`, `open(n)` into file outlines) and `rg(..., r)` or `nbrg(..., r)` (`rgapi.skill`)
-- `repo2ctx(owner, ...)` (`await`): XML prompt for another model (reuses `fetch_repo` cache) or `sigs_only=True` (`codesigs`, 12+ languages) overview; narrow with `folder=`, `exts=`, or `file_glob=` (use `fetch_repo` for interactive exploration)    /default cap is 10 MB
+- `repo2ctx(owner, ...)` (`await`): XML prompt for another model (reuses `fetch_repo` cache) or `sigs_only=True` (`codesigs`, 12+ languages) overview; narrow with `folder=`, `exts=`, or `file_glob=` (use `fetch_repo` for interactive exploration)    /default cap is 10,000,000 characters
 - downstream LLM prompts: `doc(toolslm.xml)` (`docs_xml`, `files2ctx`, `folder2ctx`, `nb2xml`, `sym2pkgctx`, `json_to_xml`); `sigs_only=True` also summarizes local folders or installed packages
 - local files and notebooks: prefer `exhash.skill`, `rgapi.skill`, or `aidialog.dlgskill` over `folder2ctx`, `files2ctx`, `nb2xml`, or `sym2file` when reading
 '''
