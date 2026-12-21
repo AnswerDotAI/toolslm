@@ -12,7 +12,7 @@ authors = [{name = "Jeremy Howard", email = "j@fast.ai"}]
 keywords = ['nbdev', 'jupyter', 'notebook', 'python']
 classifiers = ["Natural Language :: English", "Intended Audience :: Developers", "Development Status :: 3 - Alpha", "Programming Language :: Python :: 3", "Programming Language :: Python :: 3 :: Only"]
 dependencies = ['fastcore>=2.3.3', 'ghapi>=2.1.9', 'codesigs', 'html2text', 'beautifulsoup4', 'lxml', 'cloudscraper']
-version = "0.3.52"
+version = "0.3.53"
 
 [project.urls]
 Repository = "https://github.com/AnswerDotAI/toolslm"
