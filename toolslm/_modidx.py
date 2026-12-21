@@ -34,6 +34,7 @@ d = { 'settings': { 'branch': 'main',
                              'toolslm.xml.parse_gh_url': ('xml.html#parse_gh_url', 'toolslm/xml.py'),
                              'toolslm.xml._parse_repo_args': ('xml.html#_parse_repo_args', 'toolslm/xml.py'),
                              'toolslm.xml.fetch_repo': ('xml.html#fetch_repo', 'toolslm/xml.py'),
+                             'toolslm.xml._fetch_repo': ('xml.html#_fetch_repo', 'toolslm/xml.py'),
                              'toolslm.xml.repo2ctx': ('xml.html#repo2ctx', 'toolslm/xml.py')}}}
 
 docs = {'Docs': ['toolslm.xml', 'toolslm.download']}
