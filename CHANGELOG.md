@@ -2,6 +2,13 @@
 
 <!-- do not remove -->
 
+## 0.3.52
+
+### Bug Fixes
+
+- Keep repository selections inside the checkout and clarify context limits ([#107](https://github.com/AnswerDotAI/toolslm/pull/107)), thanks to [@jph00](https://github.com/jph00)
+
+
 ## 0.3.51
 
 ### Bug Fixes
