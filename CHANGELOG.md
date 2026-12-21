@@ -2,6 +2,13 @@
 
 <!-- do not remove -->
 
+## 0.3.51
+
+### Bug Fixes
+
+- Resolve repository names and escaped fragments correctly ([#106](https://github.com/AnswerDotAI/toolslm/pull/106)), thanks to [@jph00](https://github.com/jph00)
+
+
 ## 0.3.50
 
 ### Breaking Changes
