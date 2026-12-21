@@ -9,7 +9,7 @@ __all__ = ['clean_md', 'html2md', 'scrape_url', 'read_url', 'find_docs', 'read_d
 
 # %% #e58d8c43
 from fastcore.utils import *
-from urllib.parse import urlparse, urljoin
+from urllib.parse import urlparse, urljoin, unquote
 from textwrap import dedent
 
 # %% #95c4cab1
@@ -64,19 +64,18 @@ _HEADINGS = {f'h{i}': i for i in range(1, 7)}
 def _extract_section(soup, url, selector=None):
     "HTML of elements matching `selector`, or of the section starting at `url`'s fragment, or the whole page"
     if selector: return '\n\n'.join(str(s) for s in soup.select(selector))
-    frag = urlparse(url).fragment
+    frag = unquote(urlparse(url).fragment)
     if not frag: return str(soup)
     section = soup.find(id=frag) or soup.find('a', attrs={'name': frag})
     if not section: raise ValueError(f"Fragment #{frag} not found in {url}")
     if section.name not in _HEADINGS and getattr(section.parent, 'name', None) in _HEADINGS: section = section.parent
     lvl = _HEADINGS.get(section.name)
     if not lvl: return str(section)
-    elements,current = [section],section.next_sibling
-    while current:
-        if _HEADINGS.get(getattr(current, 'name', None), 99) <= lvl: break
-        elements.append(current)
-        current = current.next_sibling
-    return ''.join(str(el) for el in elements)
+    elements = [section]
+    for sibling in section.next_siblings:
+        if _HEADINGS.get(sibling.name, 99) <= lvl: break
+        elements.append(sibling)
+    return ''.join(map(str, elements))
 
 # %% #3648668d
 def _tex_math(soup):
@@ -112,7 +111,7 @@ def read_url(
     return re.sub(r'MATHTEX(\d+)X', lambda m: texs[int(m[1])], md)
 
 # %% #5337c0a2
-def _tryget(url, scraper=None, timeout=15):
+def _tryget(url, scraper, timeout):
     "Return final URL if reachable with a 2xx non-HTML response, otherwise `None`"
     res = scrape_url(url, timeout=timeout, method='head', scraper=scraper)
     if res.status_code in (405, 501): res = scrape_url(url, timeout=timeout, method='get', scraper=scraper)
