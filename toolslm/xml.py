@@ -109,14 +109,14 @@ def docs_xml(
 # %% #278b484b
 @delegates(nb2xml)
 def read_file(fname, max_size=None, sigs_only=False, **kwargs):
-    "Read file content, converting notebooks to XML if needed"
+    "Read the file as text. Apply `max_size` in characters after notebook or signature conversion."
     fname = Path(fname).expanduser()
     if fname.suffix == '.ipynb': res = nb2xml(fname, **kwargs)
     elif sigs_only: res = '\n'.join(str(s) for s in file_sigs(fname))
     else:
         try: res = fname.read_text()
         except UnicodeDecodeError: return f"[Skipped: {fname.name} is binary]"
-    if max_size and len(res)>max_size: return f"[Skipped: {fname.name} exceeds {max_size} bytes]"
+    if max_size and len(res)>max_size: return f"[Skipped: {fname.name} exceeds character limit {max_size}]"
     return res
 
 # %% #7d92255e
@@ -124,7 +124,7 @@ def read_file(fname, max_size=None, sigs_only=False, **kwargs):
 def files2ctx(
     fnames:list[Union[str,Path]], # List of file names to add to context
     srcs:Optional[list]=None, # Use the labels instead of `fnames`
-    max_size:int=None, # Skip files larger than this (bytes)
+    max_size:int=None, # Maximum characters per file after conversion
     out:bool=True, # Include notebook cell outputs?
     ids:bool=True,  # Include cell ids in notebooks?
     nums:bool=False, # Include line numbers in notebook cell source?
@@ -145,10 +145,10 @@ def folder2ctx(
     out:bool=True, # Include notebook cell outputs?
     include_base:bool=True, # Include full path in src?
     title:str=None, # Optional title attr for Documents element
-    max_size:int=100_000, # Skip files larger than this (bytes)
-    max_total:int=10_000_000,  # Max total output size in bytes
+    max_size:int=100_000, # Maximum characters per file after conversion
+    max_total:int=10_000_000,  # Maximum characters in the XML output, including the truncation notice
     readme_first:bool=False,  # Prioritize README files at start of context?
-    files_only:bool=False,  # Return dict of {filename: size} instead of context?
+    files_only:bool=False,  # Return dict of {filename: bytes on disk} instead of context?
     sigs_only:bool=False,  # Return signatures instead of full text? (where supported by `codesigs` lib)
     ids:bool=True,  # Include cell ids in notebooks?
     **kwargs
@@ -161,7 +161,7 @@ def folder2ctx(
         if readme_first: fnames = sorted(fnames, key=lambda f: (0 if 'readme' in f.name.lower() else 1, f))
         srcs = fnames if include_base else [f.relative_to(folder) for f in fnames]
         res = files2ctx(fnames, prefix=prefix, out=out, srcs=srcs, title=title, max_size=max_size, sigs_only=sigs_only, ids=ids)
-        suf = f"\n\n[TRUNCATED: output size {{_outsz_}} exceeded max size {max_total} bytes]"
+        suf = f"\n\n[TRUNCATED: {{_outsz_}} characters exceed limit {max_total}]"
         if max_total and len(res) > max_total: res = truncstr(res, max_total, suf=suf, sizevar='_outsz_')
     if is_cli(folder2ctx): print(res)
     else: return res
@@ -255,7 +255,9 @@ async def _fetch_repo(owner, repo, ref, folder, token, cache_dir=None):
             try: top.rename(dest)
             except OSError:
                 if not dest.exists(): raise
-    path = dest/folder.strip('/') if folder else dest
+    path = dest/folder if folder else dest
+    if folder and not path.resolve().is_relative_to(dest.resolve()):
+        raise ValueError(f'Folder outside repository: {folder!r}')
     if not path.exists(): raise FileNotFoundError(path)
     return path, f'{owner}/{repo}/{ref}' + (f'/{folder}' if folder else '')
 
