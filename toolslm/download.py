@@ -68,9 +68,8 @@ def _extract_section(soup, url, selector=None):
     if not frag: return str(soup)
     section = soup.find(id=frag) or soup.find('a', attrs={'name': frag})
     if not section: raise ValueError(f"Fragment #{frag} not found in {url}")
-    if section.name not in _HEADINGS and getattr(section.parent, 'name', None) in _HEADINGS: section = section.parent
-    lvl = _HEADINGS.get(section.name)
-    if not lvl: return str(section)
+    if section.name not in _HEADINGS: section = section.find_parent(list(_HEADINGS)) or section
+    if not (lvl := _HEADINGS.get(section.name)): return str(section)
     elements = [section]
     for sibling in section.next_siblings:
         if _HEADINGS.get(sibling.name, 99) <= lvl: break

@@ -218,8 +218,10 @@ def _parse_repo_args(owner, repo=None, ref=None, folder=None):
     "Resolve `(owner, repo, ref, folder)` from a GitHub URL, `'owner/repo'`, or separate args"
     if '://' in owner:
         if not (p := parse_gh_url(owner)): raise ValueError(f"Invalid GitHub URL: {owner}")
-        return p['owner'], p['repo'], ref or p['ref'], folder or p['path']
-    if repo is None: owner,repo = owner.split('/')
+        owner,repo,ref,folder = p['owner'], p['repo'], ref or p['ref'], folder or p['path']
+    elif repo is None: owner,repo = owner.split('/')
+    if any(name in ('', '.', '..') or Path(name).name != name for name in (owner,repo)):
+        raise ValueError(f'Invalid GitHub repository: {owner}/{repo}')
     return owner,repo,ref,folder
 
 async def fetch_repo(
@@ -234,27 +236,26 @@ async def fetch_repo(
     path, _ = await _fetch_repo(owner, repo, ref, folder, token, cache_dir)
     return path
 
+def _unpack_repo(dest, data):
+    import io, tarfile, tempfile
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=dest.parent) as tmp:
+        with tarfile.open(fileobj=io.BytesIO(data)) as tf: tf.extractall(tmp, filter='data')
+        top, = Path(tmp).iterdir()
+        try: top.rename(dest)
+        except OSError:
+            if not dest.exists(): raise
+
 async def _fetch_repo(owner, repo, ref, folder, token, cache_dir=None):
     owner,repo,ref,folder = _parse_repo_args(owner, repo, ref, folder)
-    api = None
-    if ref and re.fullmatch(r'[0-9a-fA-F]{40}', ref): sha = ref.lower()
-    else:
-        api = GhApi(owner, repo, token=token)
-        if ref is None: ref = await api.default_branch()
-        sha = (await api.repos.get_commit(ref)).sha
+    @functools.cache
+    def api(): return GhApi(owner, repo, token=token)
+
+    if ref is None: ref = await api().default_branch()
+    sha = ref.lower() if re.fullmatch(r'[0-9a-fA-F]{40}', ref) else (await api().repos.get_commit(ref)).sha
     root = Path(cache_dir).expanduser() if cache_dir else xdg_cache_home()/'toolslm'/'repos'
     dest = root/owner/f'{repo}@{sha[:12]}'
-    if not dest.exists():
-        import io, tarfile, tempfile
-        if api is None: api = GhApi(owner, repo, token=token)
-        data = await api.repos.download_tarball_archive(sha)
-        dest.parent.mkdir(parents=True, exist_ok=True)
-        with tempfile.TemporaryDirectory(dir=dest.parent) as tmp:
-            with tarfile.open(fileobj=io.BytesIO(data)) as tf: tf.extractall(tmp, filter='data')
-            top, = Path(tmp).iterdir()
-            try: top.rename(dest)
-            except OSError:
-                if not dest.exists(): raise
+    if not dest.exists(): _unpack_repo(dest, await api().repos.download_tarball_archive(sha))
     path = dest/folder if folder else dest
     if folder and not path.resolve().is_relative_to(dest.resolve()):
         raise ValueError(f'Folder outside repository: {folder!r}')
