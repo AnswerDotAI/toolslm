@@ -2,6 +2,13 @@
 
 <!-- do not remove -->
 
+## 0.3.53
+
+### Bug Fixes
+
+- Keep GitHub downloads inside the cache and resolve anchors nested in headings ([#108](https://github.com/AnswerDotAI/toolslm/pull/108)), thanks to [@jph00](https://github.com/jph00)
+
+
 ## 0.3.52
 
 ### Bug Fixes
