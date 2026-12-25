@@ -9,6 +9,8 @@ __all__ = ['clean_md', 'html2md', 'scrape_url', 'read_url', 'find_docs', 'read_d
 
 # %% #e58d8c43
 from fastcore.utils import *
+from fastcore.net import http_media_type
+from pathlib import PurePosixPath
 from urllib.parse import urlparse, urljoin, unquote
 from textwrap import dedent
 
@@ -39,8 +41,7 @@ def html2md(
 
 # %% #16e63e01
 def _is_html(res):
-    ct = (res.headers.get('content-type') or '').split(';')[0].strip().lower()
-    return ct in ('text/html', 'application/xhtml+xml')
+    return http_media_type(res) in ('text/html', 'application/xhtml+xml')
 
 def scrape_url(
     url:str, # URL to fetch
@@ -119,18 +120,15 @@ def _tryget(url, scraper, timeout):
 def _doc_candidates(url):
     "Candidate `llms.txt` and markdown URLs to probe for `url`, most specific first"
     p = urlparse(url)
-    base,parts = f'{p.scheme}://{p.netloc}',[s for s in p.path.split('/') if s]
-    if parts and (parts[-1] == 'llms.txt' or Path(parts[-1]).suffix.lower() in ('.md', '.txt', '.rst')):
-        return [f"{base}/{'/'.join(parts)}"]
+    base = f'{p.scheme}://{p.netloc}'
+    path = PurePosixPath('/', p.path.lstrip('/'))
+    if path.suffix.lower() in ('.md', '.txt', '.rst'): return [f'{base}{path}']
     res = []
-    if parts and not p.path.endswith('/'):
-        res.append(f"{base}/{'/'.join(parts)}.md")
-        if '.' in parts[-1]: parts.pop()
-    while True:
-        pre = f"{base}/{'/'.join(parts)}" if parts else base
-        res += [f'{pre}/{nm}' for nm in ('llms.txt', 'index.md', 'index.html.md', 'index-commonmark.md')]
-        if not parts: return res
-        parts.pop()
+    if path.name and not p.path.endswith('/'):
+        res.append(f'{base}{path}.md')
+        if '.' in path.name: path = path.parent
+    names = 'llms.txt', 'index.md', 'index.html.md', 'index-commonmark.md'
+    return res + [f'{base}{d/name}' for d in (path, *path.parents) for name in names]
 
 # %% #189f5b24
 def find_docs(
