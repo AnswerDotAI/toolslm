@@ -2,6 +2,13 @@
 
 <!-- do not remove -->
 
+## 0.3.54
+
+### New Features
+
+- Avoid fetching the same documentation twice when HEAD is unavailable ([#109](https://github.com/AnswerDotAI/toolslm/pull/109)), thanks to [@jph00](https://github.com/jph00)
+
+
 ## 0.3.53
 
 ### Bug Fixes
