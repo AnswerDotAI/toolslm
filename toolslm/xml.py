@@ -17,7 +17,7 @@ from fastcore.utils import *
 from fastcore.meta import delegates
 from fastcore.xtras import hl_md
 from fastcore.nbio import read_nb, cell2xml as _fc_cell2xml
-from fastcore.xml import ft, to_xml, Document, Documents, Document_content, Src, Notebook
+from fastcore.xml import Safe, ft, to_xml, Document, Documents, Document_content, Src, Notebook
 from fastcore.script import call_parse, is_cli
 from fastcore.xdg import xdg_cache_home
 
@@ -62,11 +62,8 @@ doctype = namedtuple('doctype', ['src', 'content'])
 
 # %% #ce853491
 def _add_nls(s):
-    "Add newlines to start and end of `s` if missing"
-    if not s: return s
-    if s[ 0]!='\n': s = '\n'+s
-    if s[-1]!='\n': s = s+'\n'
-    return s
+    s = s.strip()
+    return f'\n{s}\n' if s else ''
 
 # %% #932e8858
 def mk_doctype(
@@ -75,7 +72,7 @@ def mk_doctype(
 ) -> namedtuple:
     "Create a `doctype` named tuple"
     if src is None: src = hashlib.md5(content.encode()).hexdigest()[:8]
-    return doctype(_add_nls(str(src).strip()), _add_nls(content.strip()))
+    return doctype(_add_nls(str(src)), _add_nls(content))
 
 # %% #15e454db
 def mk_doc(
@@ -86,9 +83,7 @@ def mk_doc(
 ) -> tuple:
     "Create an `ft` format tuple for a single doc in Anthropic's recommended format"
     dt = mk_doctype(content, src)
-    content = Document_content(NotStr(dt.content))
-    src = Src(NotStr(dt.src))
-    return Document(src, content, index=index, **kwargs)
+    return Document(Src(Safe(dt.src)), Document_content(Safe(dt.content)), index=index, **kwargs)
 
 # %% #32237f0a
 def docs_xml(
@@ -104,7 +99,7 @@ def docs_xml(
     if details is None: details = [{}]*len(docs)
     docs = (mk_doc(i+1, d, s, **kw) for i,(d,s,kw) in enumerate(zip(docs,srcs,details)) if d.strip())
     kw = dict(title=title) if title else {}
-    return pre + to_xml(Documents(*docs, **kw), do_escape=False)
+    return pre + to_xml(Documents(*docs, **kw))
 
 # %% #278b484b
 @delegates(nb2xml)
