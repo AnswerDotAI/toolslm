@@ -114,7 +114,7 @@ def read_file(fname, max_size=None, sigs_only=False, **kwargs):
     if fname.suffix == '.ipynb': res = nb2xml(fname, **kwargs)
     elif sigs_only: res = '\n'.join(str(s) for s in file_sigs(fname))
     else:
-        try: res = fname.read_text()
+        try: res = fname.read_text(encoding='utf-8-sig')
         except UnicodeDecodeError: return f"[Skipped: {fname.name} is binary]"
     if max_size and len(res)>max_size: return f"[Skipped: {fname.name} exceeds character limit {max_size}]"
     return res
@@ -170,7 +170,7 @@ def folder2ctx(
 def sym2file(sym):
     "Return md string with filepath and contents for a symbol's source file"
     f = Path(inspect.getfile(sym))
-    return f"- `{f}`\n\n````\n{f.read_text()}\n````"
+    return f"- `{f}`\n\n````\n{f.read_text(encoding='utf-8-sig')}\n````"
 
 # %% #daef58e8
 @delegates(folder2ctx)
