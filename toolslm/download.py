@@ -17,7 +17,8 @@ from textwrap import dedent
 # %% #95c4cab1
 def clean_md(text, rm_comments=True, rm_details=True):
     "Remove comments and `<details>` sections from `text`, preserving fenced code blocks"
-    pats = ([r'(?:\n<!--.*?-->|<!--.*?-->\n?)'] if rm_comments else []) + ([r'(?:\n<details>.*?</details>|<details>.*?</details>\n?)'] if rm_details else [])
+    blocks = [(rm_comments, '<!--.*?-->'), (rm_details, '<details>.*?</details>')]
+    pats = [rf'\n{p}|{p}\n?' for enabled,p in blocks if enabled]
     if not pats: return text
     rx, out, pos = re.compile('|'.join(pats), flags=re.DOTALL), [], 0
     for _, _, s, e in fenced_blocks(text, ch='`~'):
@@ -111,12 +112,6 @@ def read_url(
     return re.sub(r'MATHTEX(\d+)X', lambda m: texs[int(m[1])], md)
 
 # %% #5337c0a2
-def _tryget(url, scraper, timeout):
-    "Return final URL if reachable with a 2xx non-HTML response, otherwise `None`"
-    res = scrape_url(url, timeout=timeout, method='head', scraper=scraper)
-    if res.status_code in (405, 501): res = scrape_url(url, timeout=timeout, method='get', scraper=scraper)
-    return res.url if 200 <= res.status_code < 300 and not _is_html(res) else None
-
 def _doc_candidates(url):
     "Candidate `llms.txt` and markdown URLs to probe for `url`, most specific first"
     p = urlparse(url)
@@ -131,15 +126,22 @@ def _doc_candidates(url):
     return res + [f'{base}{d/name}' for d in (path, *path.parents) for name in names]
 
 # %% #189f5b24
+def _doc_response(url, timeout, *, fetch):
+    from cloudscraper import create_scraper
+    with create_scraper() as scraper:
+        get = partial(scrape_url, timeout=timeout, scraper=scraper)
+        for u in _doc_candidates(url):
+            res = get(u, method='head')
+            if res.status_code in (405, 501): res = get(u)
+            if 200 <= res.status_code < 300 and not _is_html(res):
+                return get(res.url) if fetch and res.request.method=='HEAD' else res
+
 def find_docs(
     url:str, # Documentation page or site URL to probe
     timeout:float=15, # Per-request timeout in seconds
 ):
     "If available, return the `llms.txt` or markdown URL for `url` (2xx non-HTML), otherwise `None`"
-    from cloudscraper import create_scraper
-    scraper = create_scraper()
-    for u in _doc_candidates(url):
-        if (res := _tryget(u, scraper=scraper, timeout=timeout)): return res
+    if res := _doc_response(url, timeout, fetch=False): return res.url
 
 # %% #771d1208
 def read_docs(
@@ -149,8 +151,7 @@ def read_docs(
     timeout:float=30, # Request timeout in seconds
 ):
     "If available, return cleaned `llms.txt` or markdown text for `url`"
-    url = find_docs(url, timeout=timeout)
-    if not url: return None
-    o = scrape_url(url, timeout=timeout)
+    o = _doc_response(url, timeout, fetch=True)
+    if o is None: return
     o.raise_for_status()
     return clean_md(o.text, rm_comments=rm_comments, rm_details=rm_details)
