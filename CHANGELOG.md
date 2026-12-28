@@ -2,6 +2,13 @@
 
 <!-- do not remove -->
 
+## 0.3.55
+
+### New Features
+
+- Select and convert sections of HTML in one parse ([#112](https://github.com/AnswerDotAI/toolslm/pull/112)), thanks to [@jph00](https://github.com/jph00)
+
+
 ## 0.3.54
 
 ### New Features
